@@ -1,0 +1,236 @@
+
+--Group members: Afras Shahnawaz, Nauman Iqbal, Daud Majeed
+--Roll numbers: 24L-2547, 24L-2565, 24L-2538
+
+--Creating the tables
+
+-- Users table stores all customer information
+CREATE TABLE Users (
+    UserID INT PRIMARY KEY,
+    FullName VARCHAR(50) NOT NULL,
+    Email VARCHAR(100) UNIQUE NOT NULL,
+    AccountStatus VARCHAR(20)
+);
+
+-- Admins table stores administrator details and their access levels
+CREATE TABLE Admins (
+    AdminID INT PRIMARY KEY,
+    FullName VARCHAR(50) NOT NULL,
+    Email VARCHAR(100) UNIQUE NOT NULL,
+    AccessLevel VARCHAR(20)
+);
+
+-- Categories table defines categories for games (e.g., Hot Selling, Retro)
+CREATE TABLE Categories (
+    CategoryID INT PRIMARY KEY,
+    CategoryName VARCHAR(50) NOT NULL
+);
+
+-- Games table stores information about each game, linked to categories
+CREATE TABLE Games (
+    GameID INT PRIMARY KEY,
+    GameTitle VARCHAR(100) NOT NULL,
+    Platform VARCHAR(50),
+    Genre VARCHAR(50),
+    TotalStock INT,
+    CategoryID INT,
+    FOREIGN KEY (CategoryID) REFERENCES Categories(CategoryID)
+);
+
+-- GameCopies table tracks individual copies of games and their availability
+CREATE TABLE GameCopies (
+    CopyID INT PRIMARY KEY,
+    GameID INT,
+    CopyCondition VARCHAR(20),
+    Availability VARCHAR(20),
+    FOREIGN KEY (GameID) REFERENCES Games(GameID)
+);
+
+-- Rentals table records rental transactions by users for specific game copies
+CREATE TABLE Rentals (
+    RentalID INT PRIMARY KEY,
+    UserID INT,
+    CopyID INT,
+    DateIssued DATE,
+    DateDue DATE,
+    FOREIGN KEY (UserID) REFERENCES Users(UserID),
+    FOREIGN KEY (CopyID) REFERENCES GameCopies(CopyID)
+);
+
+-- Waitlist table stores users waiting for specific games
+CREATE TABLE Waitlist (
+    WaitlistID INT PRIMARY KEY,
+    UserID INT,
+    GameID INT,
+    RequestTime DATETIME,
+    FOREIGN KEY (UserID) REFERENCES Users(UserID),
+    FOREIGN KEY (GameID) REFERENCES Games(GameID)
+);
+
+-- Transactions table records payments handled by admins for rentals
+CREATE TABLE Transactions (
+    TransactionID INT PRIMARY KEY,
+    UserID INT,
+    RentalID INT,
+    AdminID INT,
+    Amount DECIMAL(10,2),
+    TransactionDate DATE,
+    FOREIGN KEY (UserID) REFERENCES Users(UserID),
+    FOREIGN KEY (RentalID) REFERENCES Rentals(RentalID),
+    FOREIGN KEY (AdminID) REFERENCES Admins(AdminID)
+);
+
+-- Penalties table stores fines charged to users for rental issues
+CREATE TABLE Penalties (
+    PenaltyID INT PRIMARY KEY,
+    UserID INT,
+    RentalID INT,
+    PenaltyAmount DECIMAL(10,2),
+    PenaltyReason VARCHAR(100),
+    FOREIGN KEY (UserID) REFERENCES Users(UserID),
+    FOREIGN KEY (RentalID) REFERENCES Rentals(RentalID)
+);
+
+-- UnreleasedCatalog table stores upcoming games with expected release dates
+CREATE TABLE UnreleasedCatalog (
+    UnreleasedID INT PRIMARY KEY,
+    GameTitle VARCHAR(100),
+    ExpectedRelease DATE
+);
+
+-- UserInterests table tracks users interested in unreleased games
+CREATE TABLE UserInterests (
+    InterestID INT PRIMARY KEY,
+    UserID INT,
+    UnreleasedID INT,
+    RequestTime DATETIME,
+    FOREIGN KEY (UserID) REFERENCES Users(UserID),
+    FOREIGN KEY (UnreleasedID) REFERENCES UnreleasedCatalog(UnreleasedID)
+);
+
+-- Reviews table stores user ratings and feedback for games
+CREATE TABLE Reviews (
+    ReviewID INT PRIMARY KEY,
+    UserID INT,
+    GameID INT,
+    Rating INT,
+    ReviewText TEXT,
+    FOREIGN KEY (UserID) REFERENCES Users(UserID),
+    FOREIGN KEY (GameID) REFERENCES Games(GameID)
+);
+
+-- the dummy data
+
+INSERT INTO Users VALUES
+(1, 'Nauman Iqbal', 'nauman@example.com', 'Active'),
+(2, 'Afras Shahnawaz', 'afras@example.com', 'Active'),
+(3, 'Daud Majeed', 'daud@example.com', 'Active');
+
+INSERT INTO Admins VALUES
+(1, 'Admin One', 'admin1@example.com', 'Manager'),
+(2, 'Admin Two', 'admin2@example.com', 'Staff');
+
+INSERT INTO Categories VALUES
+(1, 'Hot Selling'),
+(2, 'New Release'),
+(3, 'Retro');
+
+INSERT INTO Games VALUES
+(1, 'Elden Ring', 'PC', 'RPG', 10, 2),
+(2, 'Super Mario Bros', 'Nintendo', 'Platformer', 5, 3),
+(3, 'FIFA 25', 'PlayStation', 'Sports', 8, 1);
+
+INSERT INTO GameCopies VALUES
+(1, 1, 'Good', 'Available'),
+(2, 1, 'Good', 'Rented'),
+(3, 2, 'Fair', 'Available'),
+(4, 3, 'Good', 'Available');
+
+INSERT INTO Rentals VALUES
+(1, 2, 2, '2026-03-01', '2026-03-08'),
+(2, 1, 3, '2026-03-02', '2026-03-09');
+
+INSERT INTO Waitlist VALUES
+(1, 3, 1, '2026-03-03 10:00:00');
+
+INSERT INTO Transactions VALUES
+(1, 2, 1, 1, 500.00, '2026-03-01'),
+(2, 1, 2, 2, 300.00, '2026-03-02');
+
+INSERT INTO Penalties VALUES
+(1, 2, 1, 100.00, 'Late Return');
+
+INSERT INTO UnreleasedCatalog VALUES
+(1, 'GTA VI', '2026-12-01');
+
+INSERT INTO UserInterests VALUES
+(1, 2, 1, '2026-03-04 09:00:00'),
+(2, 3, 1, '2026-03-05 11:30:00');
+
+INSERT INTO Reviews VALUES
+(1, 2, 1, 5, 'Amazing game!'),
+(2, 1, 2, 4, 'Classic fun.');
+
+--Basic queries 
+
+-- Finding all rentals by a specific user
+SELECT U.FullName, G.GameTitle, R.DateIssued, R.DateDue
+FROM Rentals R
+JOIN Users U ON R.UserID = U.UserID
+JOIN GameCopies GC ON R.CopyID = GC.CopyID
+JOIN Games G ON GC.GameID = G.GameID
+WHERE U.FullName = 'Afras Shahnawaz';
+
+-- Marking a game copy as returned
+UPDATE GameCopies
+SET Availability = 'Available'
+WHERE CopyID = 2;
+
+-- Removing a user’s review
+DELETE FROM Reviews
+WHERE ReviewID = 1;
+
+-- Listing users on the waitlist for a specific game
+SELECT U.FullName, G.GameTitle, W.RequestTime
+FROM Waitlist W
+JOIN Users U ON W.UserID = U.UserID
+JOIN Games G ON W.GameID = G.GameID
+WHERE G.GameTitle = 'Elden Ring';
+
+-- Calculating total revenue handled by each admin
+SELECT A.FullName, SUM(T.Amount) AS TotalRevenue
+FROM Transactions T
+JOIN Admins A ON T.AdminID = A.AdminID
+GROUP BY A.FullName;
+
+-- Showing total penalties per user
+SELECT U.FullName, SUM(P.PenaltyAmount) AS TotalPenalties
+FROM Penalties P
+JOIN Users U ON P.UserID = U.UserID
+GROUP BY U.FullName;
+
+-- Finding average rating per game
+SELECT G.GameTitle, AVG(RV.Rating) AS AvgRating
+FROM Reviews RV
+JOIN Games G ON RV.GameID = G.GameID
+GROUP BY G.GameTitle;
+
+-- Showing the number of rentals per game
+SELECT G.GameTitle, COUNT(R.RentalID) AS TotalRentals
+FROM Rentals R
+JOIN GameCopies GC ON R.CopyID = GC.CopyID
+JOIN Games G ON GC.GameID = G.GameID
+GROUP BY G.GameTitle;
+
+-- Showing users interested in unreleased games
+SELECT U.FullName, UC.GameTitle, UI.RequestTime
+FROM UserInterests UI
+JOIN Users U ON UI.UserID = U.UserID
+JOIN UnreleasedCatalog UC ON UI.UnreleasedID = UC.UnreleasedID
+WHERE UC.GameTitle = 'GTA VI';
+
+-- Finding all games in a specific category
+SELECT G.GameTitle, C.CategoryName
+FROM Games G
+JOIN Categories C ON G.CategoryID = C.CategoryID
+WHERE C.CategoryName = 'Retro';
